@@ -2,6 +2,7 @@ const express = require('express');
 const { body, validationResult } = require('express-validator');
 const AuthController = require('../controllers/authController');
 const { verificarToken, verificarRol } = require('../middleware/authMiddleware');
+const serviciosManager = require('../servicios');
 
 const router = express.Router();
 
@@ -133,6 +134,53 @@ router.put('/usuario/:id/estado', verificarToken, verificarRol('admin'), async (
     } catch (error) {
         console.error('Error al cambiar estado del usuario:', error);
         res.status(500).json({
+            error: 'Error interno del servidor'
+        });
+    }
+});
+
+// ========================================
+// RUTAS PARA GESTIÓN DE SERVICIOS
+// ========================================
+
+// Crear nuevo servicio (solo administradores)
+router.post('/servicios', verificarToken, verificarRol(['admin']), [
+    body('categoria').notEmpty().withMessage('La categoría es requerida'),
+    body('servicio').notEmpty().withMessage('El nombre del servicio es requerido'),
+    body('tiempoDuracion').isNumeric().withMessage('El tiempo de duración debe ser numérico'),
+    body('descripcion').notEmpty().withMessage('La descripción es requerida'),
+    body('costo').isNumeric().withMessage('El costo debe ser numérico')
+], validarCampos, async (req, res) => {
+    try {
+        const nuevoServicio = serviciosManager.crearNuevoServicio(req.body);
+        
+        res.status(201).json({
+            success: true,
+            message: 'Servicio creado exitosamente',
+            servicio: nuevoServicio
+        });
+    } catch (error) {
+        console.error('Error al crear servicio:', error);
+        res.status(400).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
+// Obtener todos los servicios
+router.get('/servicios', verificarToken, async (req, res) => {
+    try {
+        const servicios = serviciosManager.obtenerTodosLosServicios();
+        
+        res.json({
+            success: true,
+            servicios: servicios
+        });
+    } catch (error) {
+        console.error('Error al obtener servicios:', error);
+        res.status(500).json({
+            success: false,
             error: 'Error interno del servidor'
         });
     }

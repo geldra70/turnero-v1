@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
-import { AuthProvider } from './context/AuthContextSimple'
+import { AuthProvider } from './context/AuthContextHybrid'
 import LoginSimple from './pages/auth/LoginSimple'
 import AdminDashboardSimple from './pages/admin/AdminDashboardSimple'
 import EmpleadoDashboardSimple from './pages/employee/EmpleadoDashboardSimple'

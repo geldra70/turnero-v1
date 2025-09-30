@@ -4,8 +4,13 @@ const jwt = require('jsonwebtoken');
 const verificarToken = (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
+        console.log('🔍 Debug Auth - Headers:', { 
+            authorization: authHeader ? authHeader.substring(0, 30) + '...' : 'null',
+            'content-type': req.headers['content-type']
+        });
         
         if (!authHeader) {
+            console.log('❌ No se encontró header de autorización');
             return res.status(401).json({
                 error: 'Token de acceso requerido'
             });
@@ -14,16 +19,20 @@ const verificarToken = (req, res, next) => {
         const token = authHeader.split(' ')[1]; // Bearer TOKEN
         
         if (!token) {
+            console.log('❌ Token no encontrado después de Bearer');
             return res.status(401).json({
                 error: 'Formato de token inválido'
             });
         }
         
+        console.log('🔑 Verificando token...');
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        console.log('✅ Token válido para usuario:', decoded.email, 'rol:', decoded.rol);
         req.usuario = decoded;
         next();
         
     } catch (error) {
+        console.log('❌ Error al verificar token:', error.message);
         if (error.name === 'TokenExpiredError') {
             return res.status(401).json({
                 error: 'Token expirado'

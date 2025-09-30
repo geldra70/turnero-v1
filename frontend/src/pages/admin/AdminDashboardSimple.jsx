@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAuth } from '../../context/AuthContextSimple';
+import { useAuth } from '../../context/AuthContextHybrid';
 import Button from '../../components/common/Button';
 import Card from '../../components/common/Card';
 
@@ -27,6 +27,16 @@ function AdminDashboardSimple() {
     { id: 3, nombre: 'Ana Martínez', especialidad: 'Tratamientos', turnosHoy: 5, disponible: false }
   ]);
 
+  // Estados para el modal de Nuevo Servicio
+  const [mostrarModalServicio, setMostrarModalServicio] = useState(false);
+  const [nuevoServicioData, setNuevoServicioData] = useState({
+    categoria: '',
+    servicio: '',
+    tiempoDuracion: '',
+    descripcion: '',
+    costo: ''
+  });
+
   const crearTurno = () => {
     alert('Crear nuevo turno - funcionalidad próximamente');
   };
@@ -37,6 +47,85 @@ function AdminDashboardSimple() {
 
   const verReportes = () => {
     alert('Ver reportes detallados - funcionalidad próximamente');
+  };
+
+  const nuevoServicio = () => {
+    setMostrarModalServicio(true);
+  };
+
+  // Función para manejar cambios en el formulario
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setNuevoServicioData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  // Función para guardar el nuevo servicio
+  const guardarServicio = async () => {
+    // Validar que todos los campos estén llenos
+    if (!nuevoServicioData.categoria || !nuevoServicioData.servicio || !nuevoServicioData.tiempoDuracion || !nuevoServicioData.descripcion || !nuevoServicioData.costo) {
+      alert('Por favor, completa todos los campos');
+      return;
+    }
+
+    try {
+      // Obtener el token del localStorage
+      const token = localStorage.getItem('token');
+      console.log('Token encontrado:', token ? 'Sí' : 'No');
+      console.log('Token (primeros 20 chars):', token ? token.substring(0, 20) + '...' : 'null');
+      
+      if (!token) {
+        alert('No se encontró token de autenticación. Por favor, inicia sesión nuevamente.');
+        return;
+      }
+      
+      // Hacer la petición al backend
+      const response = await fetch('http://localhost:3001/api/auth/servicios', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(nuevoServicioData)
+      });
+
+      const data = await response.json();
+      console.log('Respuesta del servidor:', data);
+
+      if (data.success) {
+        alert('¡Servicio creado exitosamente!');
+        console.log('Servicio guardado:', data.servicio);
+        
+        // Cerrar modal y limpiar formulario
+        setMostrarModalServicio(false);
+        setNuevoServicioData({
+          categoria: '',
+          servicio: '',
+          tiempoDuracion: '',
+          descripcion: '',
+          costo: ''
+        });
+      } else {
+        alert('Error al crear el servicio: ' + data.error);
+      }
+    } catch (error) {
+      console.error('Error al guardar servicio:', error);
+      alert('Error de conexión con el servidor');
+    }
+  };
+
+  // Función para cerrar modal
+  const cerrarModal = () => {
+    setMostrarModalServicio(false);
+    setNuevoServicioData({
+      categoria: '',
+      servicio: '',
+      tiempoDuracion: '',
+      descripcion: '',
+      costo: ''
+    });
   };
 
   const getEstadoColor = (estado) => {
@@ -260,6 +349,9 @@ function AdminDashboardSimple() {
               <Button variant="outline" className="w-full bg-purple-500/10 border-purple-400/30 text-purple-400 hover:bg-purple-500/20 hover:border-purple-400" onClick={verReportes}>
                 📊 Ver Reportes
               </Button>
+              <Button variant="outline" className="w-full bg-green-500/10 border-green-400/30 text-green-400 hover:bg-green-500/20 hover:border-green-400" onClick={nuevoServicio}>
+                ✨ Nuevo Servicio
+              </Button>
               <Button variant="outline" className="w-full bg-purple-500/10 border-purple-400/30 text-purple-400 hover:bg-purple-500/20 hover:border-purple-400">
                 💰 Ingresos
               </Button>
@@ -296,6 +388,126 @@ function AdminDashboardSimple() {
           </div>
         </div>
       </div>
+
+      {/* Modal para Nuevo Servicio */}
+      {mostrarModalServicio && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-gray-900">✨ Nuevo Servicio</h2>
+              <button 
+                onClick={cerrarModal}
+                className="text-gray-400 hover:text-gray-600 text-2xl"
+              >
+                ×
+              </button>
+            </div>
+            
+            <form className="space-y-4">
+              {/* Categoría */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Categoría
+                </label>
+                <select
+                  name="categoria"
+                  value={nuevoServicioData.categoria}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Seleccionar categoría</option>
+                  <option value="consulta">Consulta</option>
+                  <option value="tratamiento">Tratamiento</option>
+                  <option value="revision">Revisión</option>
+                  <option value="terapia">Terapia</option>
+                  <option value="diagnostico">Diagnóstico</option>
+                </select>
+              </div>
+
+              {/* Servicio */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Nombre del Servicio
+                </label>
+                <input
+                  type="text"
+                  name="servicio"
+                  value={nuevoServicioData.servicio}
+                  onChange={handleInputChange}
+                  placeholder="Ej: Consulta general"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Tiempo de duración */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Tiempo de Duración (minutos)
+                </label>
+                <input
+                  type="number"
+                  name="tiempoDuracion"
+                  value={nuevoServicioData.tiempoDuracion}
+                  onChange={handleInputChange}
+                  placeholder="Ej: 30"
+                  min="1"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Descripción */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Descripción
+                </label>
+                <textarea
+                  name="descripcion"
+                  value={nuevoServicioData.descripcion}
+                  onChange={handleInputChange}
+                  placeholder="Describe el servicio..."
+                  rows="3"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Costo */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Costo ($)
+                </label>
+                <input
+                  type="number"
+                  name="costo"
+                  value={nuevoServicioData.costo}
+                  onChange={handleInputChange}
+                  placeholder="Ej: 25000"
+                  min="0"
+                  step="100"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Botones */}
+              <div className="flex space-x-3 pt-4">
+                <Button
+                  onClick={guardarServicio}
+                  variant="success"
+                  className="flex-1"
+                >
+                  💾 Guardar Servicio
+                </Button>
+                <Button
+                  onClick={cerrarModal}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  ❌ Cancelar
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

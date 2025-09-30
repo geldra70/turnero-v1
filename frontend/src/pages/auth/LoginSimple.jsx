@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContextSimple';
+import { useAuth } from '../../context/AuthContextHybrid';
 
 function LoginSimple() {
   const [formData, setFormData] = useState({ email: '', password: '' });
